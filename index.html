@@ -807,7 +807,15 @@ function fitHead(){document.documentElement.style.setProperty("--hh",$("#hd").of
 addEventListener("resize",fitHead);fitHead();render();fitHead();startSync();
 </script>
 <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+  import { 
+    getFirestore, 
+    collection, 
+    doc, 
+    setDoc, 
+    onSnapshot, 
+    serverTimestamp 
+  } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyCxJjFSX-HfTlBAIY-W80GgkLnNWEPOG_5o",
@@ -819,5 +827,23 @@ addEventListener("resize",fitHead);fitHead();render();fitHead();startSync();
   };
 
   const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const motoresCol = collection(db, "planta_grupo_duhau_motores");
+
+  onSnapshot(motoresCol, (snapshot) => {
+    const registros = {};
+    snapshot.forEach((docSnap) => {
+      registros[docSnap.id] = docSnap.data();
+    });
+    if (typeof renderUI === "function") renderUI(registros);
+  });
+
+  window.guardarRegistro = async function(motorId, datos) {
+    await setDoc(doc(motoresCol, motorId), {
+      ...datos,
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+  };
+</script>
 </script></body>
 </html>
