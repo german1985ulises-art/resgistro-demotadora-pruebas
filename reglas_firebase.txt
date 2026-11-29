@@ -1,0 +1,20 @@
+=== FIRESTORE (Firestore Database > Reglas) ===
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /logs/{id}   { allow read, write: if true; }
+    match /custom/{id} { allow read, write: if true; }
+  }
+}
+
+=== STORAGE (Storage > Reglas) — fotos y videos ===
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /media/{file} {
+      allow read: if true;
+      allow write: if request.resource.size < 80 * 1024 * 1024;
+      allow delete: if true;
+    }
+  }
+}

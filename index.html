@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B4F6C">
 <title>Registro de planta · Grupo Duhau</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#9E2814">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{
   --bg:#E8EDEF; --panel:#FFFFFF; --ink:#12202A; --muted:#55687A; --line:#CBD5DA;
@@ -91,6 +95,8 @@ textarea.inp{min-height:84px;resize:vertical}
 .hist{margin-top:14px;border-top:1px solid var(--line);padding-top:8px;font-size:14px}
 .hist div{padding:6px 0;border-bottom:1px dashed var(--line)}
 .hist b{font-family:var(--head)}
+.media{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.mi{position:relative;width:76px;height:76px;border-radius:10px;overflow:hidden;background:#ddd;cursor:pointer}.mi img,.mi video{width:100%;height:100%;object-fit:cover;display:block}.mi .x{position:absolute;top:2px;right:2px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:15px;line-height:1;cursor:pointer}.mi .pl{position:absolute;inset:auto 4px 4px auto;color:#fff;background:rgba(0,0,0,.6);border-radius:6px;font-size:11px;padding:1px 5px}.addm{width:100%;margin-top:4px}
+.hist .del{float:right;border:1px solid #9E2814;color:#9E2814;background:none;border-radius:8px;padding:2px 8px;font-size:13px;cursor:pointer}
 .menu a,.menu button.item{display:flex;width:100%;min-height:52px;align-items:center;gap:10px;text-align:left;border:0;background:none;border-bottom:1px solid var(--line);font:600 17px var(--body);padding:0 4px;cursor:pointer}
 .toast{position:fixed;left:14px;right:14px;bottom:calc(88px + env(safe-area-inset-bottom,0px));background:#12202A;color:#fff;padding:12px 14px;border-radius:12px;z-index:30;display:none;font-size:15px}
 .toast.on{display:block}
@@ -100,7 +106,7 @@ textarea.inp{min-height:84px;resize:vertical}
 <body>
 <header id="hd">
   <div class="top">
-    <h1 id="tTitle">Planta Grupo Duhau<small id="tSub">4 × 201 Saw Gin · motores y módulos</small><small id="tBoss"></small></h1>
+    <img src="lockup.png" alt="ECOCOTON" style="height:46px;width:auto;border-radius:10px;background:#fff;margin-right:8px;flex:none"><h1 id="tTitle">Planta Grupo Duhau<small id="tSub">4 × 201 Saw Gin · motores y módulos</small><small id="tBoss"></small></h1>
     <button class="iconbtn" id="langBtn" aria-label="Cambiar idioma">EN</button>
     <button class="iconbtn" id="menuBtn" aria-label="Menú">Menú</button>
   </div>
@@ -437,13 +443,18 @@ try{const p=JSON.parse(localStorage.getItem("duhau_demo_v1")||"null");if(p){S.la
 let DB=null,live="conn";
 function save(){try{localStorage.setItem("duhau_demo_v1",JSON.stringify(S))}catch(e){}}
 const sid=x=>String(x??"").replace(/[^\w-]/g,"").slice(0,60);
-const cleanLog=o=>({id:sid(o.id),m:sid(o.m),t:+o.t||0,fecha:String(o.fecha||""),tipo:String(o.tipo||"test"),estado:String(o.estado||""),obs:Array.isArray(o.obs)?o.obs.map(String):[],nota:String(o.nota||""),resuelto:String(o.resuelto||"")});
+const cleanLog=o=>({id:sid(o.id),m:sid(o.m),t:+o.t||0,fecha:String(o.fecha||""),tipo:String(o.tipo||"test"),estado:String(o.estado||""),obs:Array.isArray(o.obs)?o.obs.map(String):[],nota:String(o.nota||""),resuelto:String(o.resuelto||""),media:Array.isArray(o.media)?o.media.slice(0,12).map(x=>({k:x&&x.k==="vid"?"vid":"img",u:String((x&&x.u)||"")})).filter(x=>x.u):[]});
 const cleanCus=o=>({id:sid(o.id),g:String(o.g||""),tag:String(o.tag||""),hp:+o.hp||0,arr:String(o.arr||""),eq_en:String(o.eq_en||""),eq_es:String(o.eq_es||""),un:String(o.un||"")});
 const errTxt=e=>e&&(e.code==="invalid_argument"||e.code==="permission-denied")?"No tenés permiso para guardar. Pedí acceso de colaborador.":"No se pudo guardar. Reintentá.";
-function putDoc(col,o){(col==="logs"?S.logs:S.custom).push(o);save();return Promise.resolve()}
-async function putAll(col,arr){const cur=col==="logs"?S.logs:S.custom;for(const o of arr){if(!o||!o.id)continue;const c=col==="logs"?cleanLog(o):cleanCus(o);const k=cur.findIndex(x=>x.id===c.id);if(k>=0)cur[k]=c;else cur.push(c)}save();render()}
-async function delAll(col){(col==="logs"?S.logs:S.custom).length=0;save();render()}
-async function startSync(){live="demo";render()}
+const PIN="1234";
+function askPin(){const v=prompt("Ingresá el código para borrar:");if(v===null)return false;if(v.trim()===PIN)return true;alert("Código incorrecto");return false}
+function putDoc(col,o){(col==="logs"?S.logs:S.custom).push(o);save();if(window.fbPut)window.fbPut(col,o).catch(e=>toast(errTxt(e)));return Promise.resolve()}
+function delOne(id){if(!askPin())return;const i=S.logs.findIndex(x=>x.id===id);if(i>=0){const us=(S.logs[i].media||[]).map(x=>x.u).filter(u=>/^https?:/.test(u));if(us.length&&window.fbRm)window.fbRm(us);S.logs.splice(i,1)}save();if(window.fbDel)window.fbDel("logs",[id]).catch(e=>toast(errTxt(e)));render();if(editing)drawSheet();toast("Registro borrado")}
+async function putAll(col,arr){const cur=col==="logs"?S.logs:S.custom;for(const o of arr){if(!o||!o.id)continue;const c=col==="logs"?cleanLog(o):cleanCus(o);const k=cur.findIndex(x=>x.id===c.id);if(k>=0)cur[k]=c;else cur.push(c);if(window.fbPut)window.fbPut(col,c).catch(()=>{})}save();render()}
+async function delAll(col){const arr=col==="logs"?S.logs:S.custom;const ids=arr.map(x=>x.id);arr.length=0;save();if(window.fbDel)await window.fbDel(col,ids).catch(e=>toast(errTxt(e)));render()}
+async function startSync(){live=window.fbPut?"live":"off";render()}
+window.setLive=v=>{live=v;render()};
+window.applyRemote=(col,arr)=>{if(col==="logs")S.logs=arr.map(cleanLog);else S.custom=arr.map(cleanCus);save();render();if(typeof editing!=="undefined"&&editing&&$("#sheet").classList.contains("on")&&draft&&$("#fNota"))return};
 const T=()=>I18N[S.lang]||I18N.es;
 const eqName=m=>S.lang==="en"?(m.eq_en||m.eq_es||m.eq||""):(m.eq_es||m.eq_en||m.eq||"");
 const obsText=k=>OBS_LABELS[S.lang][k]||OBS_LABELS.es[k]||k;
@@ -529,7 +540,7 @@ $("#list").addEventListener("click",e=>{const b=e.target.closest(".row");if(b)op
 let draft=null,editing=null;
 function openSheet(m,pre){
   editing=m;
-  draft=Object.assign({fecha:today(),tipo:"test",estado:"",obs:[],nota:"",resuelto:""},pre||{});
+  draft=Object.assign({fecha:today(),tipo:"test",estado:"",obs:[],nota:"",resuelto:"",media:[]},pre||{});if(!Array.isArray(draft.media))draft.media=[];
   drawSheet();$("#scrim").classList.add("on");$("#sheet").classList.add("on");
 }
 function drawSheet(){
@@ -553,8 +564,15 @@ function drawSheet(){
   <div class="micline"><textarea class="inp" id="fNota" placeholder="${esc(t.notePh)}">${esc(d.nota)}</textarea><button class="iconbtn" id="noteMic" aria-label="${esc(t.voiceBtn)}">${esc(t.voiceBtn)}</button><button class="iconbtn stop" id="noteStop" hidden>${esc(t.stop)}</button></div>
   <label class="f">${esc(t.resLbl)}</label>
   <div class="seg" data-k="resuelto"><button class="s-pl" aria-pressed="${d.resuelto==="Sí"}" data-v="Sí">${esc(t.resYes)}</button><button class="s-pl" aria-pressed="${d.resuelto==="No"}" data-v="No">${esc(t.resNo)}</button></div>
+  <label class="f">Fotos y videos</label>
+  <div class="media">${(d.media||[]).map((x,i)=>`<div class="mi">${x.k==="vid"?`<video src="${x.prev}" muted playsinline></video><span class="pl">video</span>`:`<img src="${x.prev}" alt="">`}<button class="x" data-rm="${i}" aria-label="Quitar">×</button></div>`).join("")}</div>
+  <button class="iconbtn addm" id="addMedia" type="button">📷 Agregar foto o video</button>
   <div class="act"><button id="cancel">${esc(t.cancel)}</button><button class="go" id="saveBtn">${esc(t.save)}</button></div>
-  ${hist.length?`<div class="hist"><b>${esc(t.history)}</b>${hist.map(l=>`<div><b>${esc(stBadge(l.estado))}</b> · ${fmtD(l.fecha)} · ${esc(tipoText(l.tipo))}${l.obs.length?" · "+esc(l.obs.map(obsText).join(", ")):""}${l.nota?"<br>"+esc(l.nota):""}${l.resuelto?"<br>"+esc(t.resolved)+": "+(l.resuelto==="Sí"?(S.lang==="en"?"Yes":"Sí"):(S.lang==="en"?"No":"No")):""}</div>`).join("")}</div>`:""}`;
+  ${hist.length?`<div class="hist"><b>${esc(t.history)}</b>${hist.map(l=>`<div><button class="del" data-del="${esc(l.id)}">Borrar</button><b>${esc(stBadge(l.estado))}</b> · ${fmtD(l.fecha)} · ${esc(tipoText(l.tipo))}${l.obs.length?" · "+esc(l.obs.map(obsText).join(", ")):""}${l.nota?"<br>"+esc(l.nota):""}${(l.media&&l.media.length)?`<div class="media">${l.media.map((x,i)=>`<div class="mi" data-view="${esc(l.id)}|${i}">${x.k==="vid"?`<video src="${esc(x.u)}" preload="metadata" muted playsinline></video><span class="pl">video</span>`:`<img src="${esc(x.u)}" alt="" loading="lazy">`}</div>`).join("")}</div>`:""}${l.resuelto?"<br>"+esc(t.resolved)+": "+(l.resuelto==="Sí"?(S.lang==="en"?"Yes":"Sí"):(S.lang==="en"?"No":"No")):""}</div>`).join("")}</div>`:""}`;
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>delOne(b.dataset.del));
+  document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{const[id,i]=b.dataset.view.split("|");const l=S.logs.find(x=>x.id===id);const x=l&&l.media&&l.media[+i];if(x)viewMedia(x.k,x.u)});
+  document.querySelectorAll("[data-rm]").forEach(b=>b.onclick=e=>{e.stopPropagation();syncDraft();const x=draft.media.splice(+b.dataset.rm,1)[0];if(x&&x.prev)URL.revokeObjectURL(x.prev);drawSheet()});
+  const am=$("#addMedia");if(am)am.onclick=()=>$("#mIn").click();
   syncMicButtons();
 }
 function closeSheet(){stopListen();$("#sheet").classList.remove("on");$("#scrim").classList.remove("on");$("#sheet").classList.remove("menu");editing=null;draft=null}
@@ -573,11 +591,50 @@ $("#sheet").addEventListener("click",e=>{
   drawSheet();
 });
 function syncDraft(){const f=$("#fFecha");if(!f)return;draft.fecha=f.value||today();draft.tipo=$("#fTipo").value;draft.nota=$("#fNota").value.trim()}
-function saveLog(){
+/* ---------- fotos y videos ---------- */
+const mIn=document.createElement("input");mIn.type="file";mIn.id="mIn";mIn.accept="image/*,video/*";mIn.multiple=true;mIn.hidden=true;document.body.appendChild(mIn);
+function shrinkImg(file,M,q){return new Promise(res=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const r=Math.min(1,M/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>res(b||file),"image/jpeg",q)};im.onerror=()=>{URL.revokeObjectURL(u);res(file)};im.src=u})}
+const blobData=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+mIn.onchange=async()=>{
+  if(!draft){mIn.value="";return}
+  syncDraft();
+  for(const f of [...mIn.files]){
+    if(draft.media.length>=8){toast("Máximo 8 archivos por registro");break}
+    if(f.type.startsWith("video/")){
+      if(f.size>80*1024*1024){toast("El video pesa más de 80 MB. Grabá uno más corto.");continue}
+      draft.media.push({k:"vid",blob:f,ext:(f.name.split(".").pop()||"mp4").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,5)||"mp4",prev:URL.createObjectURL(f)});
+    }else if(f.type.startsWith("image/")){
+      const b=await shrinkImg(f,1280,.72);draft.media.push({k:"img",blob:b,src:f,ext:"jpg",prev:URL.createObjectURL(b)});
+    }
+  }
+  mIn.value="";drawSheet();
+};
+async function uploadMedia(x,id){
+  const name=id+"_"+Math.random().toString(36).slice(2,7)+"."+x.ext;
+  try{if(!window.fbUpload)throw 0;return await window.fbUpload(x.blob,name)}
+  catch(e){
+    if(x.k==="img"){const u=await blobData(await shrinkImg(x.src||x.blob,800,.6));if(u.length<250000)return u}
+    toast(x.k==="vid"?"No se pudo subir el video. Hay que activar Firebase Storage.":"No se pudo subir la foto. Reintentá.");return null}
+}
+function viewMedia(k,u){
+  const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:99;display:flex;align-items:center;justify-content:center;padding:12px";
+  const m=document.createElement(k==="vid"?"video":"img");m.src=u;m.style.cssText="max-width:100%;max-height:100%";if(k==="vid"){m.controls=true;m.autoplay=true;m.playsInline=true}
+  const b=document.createElement("button");b.textContent="×";b.setAttribute("aria-label","Cerrar");b.style.cssText="position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;width:40px;height:40px;border-radius:50%;border:0;font-size:24px;background:#fff";
+  const close=()=>{if(k==="vid")m.pause();o.remove()};b.onclick=close;o.onclick=e=>{if(e.target===o)close()};o.append(m,b);document.body.appendChild(o);
+}
+let saving=false;
+async function saveLog(){
+  if(saving)return;
   syncDraft();
   if(!draft.estado){toast(T().toastPickSt);return}
   if(draft.estado==="OK"&&!draft.resuelto)draft.resuelto="Sí";
-  putDoc("logs",{id:"l"+Date.now(),m:editing.id,t:Date.now(),fecha:draft.fecha,tipo:draft.tipo,estado:draft.estado,obs:draft.obs,nota:draft.nota,resuelto:draft.resuelto});
+  const e=editing,d=draft,id="l"+Date.now(),media=[];
+  if(d.media.length){
+    saving=true;const b=$("#saveBtn");if(b)b.disabled=true;toast("Subiendo fotos y videos… no cierres la app");
+    for(const x of d.media){const u=await uploadMedia(x,id);if(!u){saving=false;if(b)b.disabled=false;return}media.push({k:x.k,u})}
+    saving=false;d.media.forEach(x=>x.prev&&URL.revokeObjectURL(x.prev));
+  }
+  putDoc("logs",{id,m:e.id,t:Date.now(),fecha:d.fecha,tipo:d.tipo,estado:d.estado,obs:d.obs,nota:d.nota,resuelto:d.resuelto,media});
   closeSheet();render();toast(T().toastSaved);
 }
 
@@ -732,7 +789,7 @@ $("#menuBtn").addEventListener("click",()=>{
   $("#xBackup").onclick=()=>{download(new Blob([JSON.stringify(S)],{type:"application/json"}),"respaldo_registro_"+today()+".json");closeSheet()};
   $("#xImport").onclick=()=>$("#fileIn").click();
   $("#fileIn").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!Array.isArray(o.logs))throw 0;closeSheet();putAll("custom",o.custom||[]).then(()=>putAll("logs",o.logs)).then(()=>toast(t.toastLoadedJson))}catch(x){toast(t.toastBadJson)}};r.readAsText(f)};
-  $("#xClear").onclick=()=>{if(confirm(t.confirmClear)){closeSheet();delAll("logs").then(()=>toast(t.toastCleared))}};
+  $("#xClear").onclick=()=>{if(confirm(t.confirmClear)&&askPin()){closeSheet();delAll("logs").then(()=>toast(t.toastCleared))}};
 });
 
 /* ---------- exportar a XLSX (sin librerías) ---------- */
@@ -807,16 +864,9 @@ function fitHead(){document.documentElement.style.setProperty("--hh",$("#hd").of
 addEventListener("resize",fitHead);fitHead();render();fitHead();startSync();
 </script>
 <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-  import { 
-    getFirestore, 
-    collection, 
-    doc, 
-    setDoc, 
-    onSnapshot, 
-    serverTimestamp 
-  } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+  import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js";
+  import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
   const firebaseConfig = {
     apiKey: "AIzaSyCxJjFSX-HfTlBAIY-W80GgkLnNWEPOG_5o",
     authDomain: "registrodesmotadora.firebaseapp.com",
@@ -825,25 +875,15 @@ addEventListener("resize",fitHead);fitHead();render();fitHead();startSync();
     messagingSenderId: "123249133639",
     appId: "1:123249133639:web:379fa7370380867040962"
   };
-
-  const app = initializeApp(firebaseConfig);
-  const db = getFirestore(app);
-  const motoresCol = collection(db, "planta_grupo_duhau_motores");
-
-  onSnapshot(motoresCol, (snapshot) => {
-    const registros = {};
-    snapshot.forEach((docSnap) => {
-      registros[docSnap.id] = docSnap.data();
-    });
-    if (typeof renderUI === "function") renderUI(registros);
-  });
-
-  window.guardarRegistro = async function(motorId, datos) {
-    await setDoc(doc(motoresCol, motorId), {
-      ...datos,
-      updatedAt: serverTimestamp()
-    }, { merge: true });
-  };
-</script>
-</script></body>
+  try{
+    const fbApp = initializeApp(firebaseConfig), db = getFirestore(fbApp), st = getStorage(fbApp);
+    window.fbUpload = async (blob,name)=>{const r=ref(st,"media/"+name);await uploadBytes(r,blob,{contentType:blob.type||undefined});return getDownloadURL(r)};
+    window.fbRm = us=>Promise.allSettled(us.map(u=>deleteObject(ref(st,u))));
+    window.fbPut = (col,o)=>setDoc(doc(db,col,o.id),o);
+    window.fbDel = async (col,ids)=>{for(let i=0;i<ids.length;i+=400){const b=writeBatch(db);ids.slice(i,i+400).forEach(id=>b.delete(doc(db,col,id)));await b.commit()}};
+    ["logs","custom"].forEach(col=>onSnapshot(collection(db,col),snap=>{
+      window.applyRemote(col,snap.docs.map(d=>d.data()));window.setLive("live");
+    },()=>window.setLive("off")));
+  }catch(e){window.setLive&&window.setLive("off")}
+</script><script>if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{})</script></body>
 </html>
