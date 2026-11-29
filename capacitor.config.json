@@ -1,0 +1,8 @@
+{
+  "appId": "com.ecocoton.registrodesmotadora",
+  "appName": "Registro Planta",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
